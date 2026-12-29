@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Predictions</title>
+<meta name="claude:search" content="A football prediction page for Premier League and Serie A matches. Choose home win, draw or away win before kick-off. No money and no betting.">
+<style>
+:root{--bg:#f4f5f9;--card:#fff;--ink:#171a2b;--mut:#60657d;--acc:#4338ca;--on:#fff;--line:#dcdeea}
+@media (prefers-color-scheme:dark){:root{--bg:#10111a;--card:#1a1c29;--ink:#eceefa;--mut:#a4a8c0;--acc:#a5b4fc;--on:#14163a;--line:#2e3145}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:640px;margin:auto}
+h1{margin:8px 0 0}h2{font-size:1rem;margin:18px 0 0}
+p{margin:4px 0;color:var(--mut)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button:disabled{cursor:default;opacity:.55}
+.tabs{display:flex;gap:8px;margin-top:12px}.tabs button{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.pick{display:grid;grid-template-columns:1fr 70px 1fr;gap:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Your Predictions</h1>
+<p>Choose home win, draw or away win. You can change a pick until kick-off. Times are Nairobi time (EAT).</p>
+<p id="count" role="status"></p>
+<div class="tabs" id="tabs"></div>
+<div id="list"></div>
+<p>Fixtures as found on 29 December 2026; dates can change. Picks are saved only in this browser. No money, no betting.</p>
+</main>
+<script>
+const F={"Premier League":[
+["2026-12-30T22:30","Coventry City","Brentford"],["2026-12-30T22:30","Crystal Palace","Bournemouth"],["2026-12-30T22:30","Fulham","Arsenal"],["2026-12-30T22:30","Man United","Sunderland"],["2026-12-30T22:30","Newcastle","Nott'm Forest"],["2026-12-30T23:15","Aston Villa","Liverpool"],["2026-12-30T23:15","Ipswich","Chelsea"],["2027-01-03T17:00","Chelsea","Newcastle"],["2027-01-03T19:30","Man City","Tottenham"]],
+"Serie A":[
+["2027-01-02T14:30","Cagliari","Genoa"],["2027-01-02T17:00","Torino","Venezia"],["2027-01-02T17:00","Fiorentina","Lazio"],["2027-01-02T20:00","Roma","Frosinone"],["2027-01-02T22:45","Monza","AC Milan"],["2027-01-03T14:30","Inter","Sassuolo"],["2027-01-03T17:00","Udinese","Atalanta"],["2027-01-03T17:00","Como","Lecce"],["2027-01-03T20:00","Parma","Napoli"],["2027-01-03T22:45","Bologna","Juventus"]]};
+const KEY="pick-board-v2";
+let S={tab:"Premier League",p:{}};
+const $=id=>document.getElementById(id);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const when=t=>new Date(t+":00+03:00");
+const fmt=d=>d.toLocaleString("en-GB",{timeZone:"Africa/Nairobi",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function render(){
+  $("tabs").textContent="";
+  Object.keys(F).forEach(k=>{
+    const b=el("button",k);b.setAttribute("aria-pressed",k===S.tab);
+    b.onclick=()=>{S.tab=k;save();render()};$("tabs").append(b);
+  });
+  $("list").textContent="";
+  F[S.tab].forEach(([t,h,a])=>{
+    const id=t+h,k=when(t),shut=Date.now()>=k.getTime(),c=el("div",undefined,"card");
+    c.append(el("h2",h+" v "+a),el("p",fmt(k)+(shut?" · Locked":"")));
+    c.firstChild.style.margin="0";
+    const r=el("div",undefined,"pick");
+    [["H",h],["D","Draw"],["A",a]].forEach(([v,label])=>{
+      const b=el("button",label);b.setAttribute("aria-pressed",S.p[id]===v);b.disabled=shut;
+      b.onclick=()=>{if(Date.now()>=k.getTime()){render();return}S.p[id]=v;save();render()};
+      r.append(b);
+    });
+    c.append(r);$("list").append(c);
+  });
+  const n=Object.keys(S.p).length;
+  $("count").textContent=n+(n===1?" pick made":" picks made");
+}
+function start(d){
+  if(d&&d.p)S=d;else{try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.p)S=x}catch(e){}}
+  render();
+}
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
