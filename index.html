@@ -1,200 +1,63 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pick Arena: football predictions</title>
-<style>
-:root{--bg:#0e1030;--card:#fff;--ink:#14163a;--mut:#62668a;--line:#e3e4f2}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-header{background:linear-gradient(120deg,#6d28d9,#db2777 55%,#f59e0b);color:#fff;padding:28px 16px;text-align:center}
-header h1{margin:0;font-size:2rem}header p{margin:6px 0 0}
-main{max-width:720px;margin:auto;padding:12px}
-.legends{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.legends figure{margin:0;color:#fff;font-size:.75rem;text-align:center}
-.legends img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-.filters input{grid-column:1/-1}
-input,select,button{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);min-width:0}
-button{cursor:pointer}button:disabled{cursor:default;opacity:.6}
-.card{background:var(--card);border-radius:14px;padding:12px;margin-top:10px;border-top:5px solid hsl(var(--hue) 80% 55%)}
-.meta{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:.85rem}
-.meta img{width:20px;height:14px;object-fit:cover}
-.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:8px;margin:10px 0;font-weight:600}
-.teams img{width:44px;height:44px;object-fit:contain;display:block;margin:0 auto 4px}
-.pick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.pick button b{display:block;font-size:1.15rem}
-.pick button[aria-pressed=true]{background:#4338ca;color:#fff;border-color:#4338ca}
-#msg,footer{color:#c7c9ee;text-align:center;font-size:.9rem}
-#more{display:block;margin:14px auto}
-[hidden]{display:none!important}
-header{background-size:200% 200%;animation:flow 10s ease infinite alternate}
-header h1{animation:bounce 2s ease-in-out infinite}
-@keyframes flow{to{background-position:100% 100%}}
-@keyframes bounce{50%{transform:translateY(-6px)}}
-.card{transition:transform .2s}.card:hover{transform:translateY(-3px)}
-.legends img{transition:transform .3s}.legends img:hover{transform:scale(1.06)}
-.social{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
-.social a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:20px;font-weight:600}
-.ad{display:block;margin:12px 0;text-align:center}.ad img{max-width:100%;border-radius:12px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<header><h1>⚽ Pick Arena</h1><p>Call the result: home, draw or away. No sign-in, no money.</p></header>
-<main>
-  <div class="legends" id="legends"></div>
-  <nav class="social">
-    <a style="background:#128c4a" id="share" target="_blank" rel="noopener">Share on WhatsApp</a>
-    <a style="background:#000" href="https://www.tiktok.com/@football.predicte8" target="_blank" rel="noopener">TikTok</a>
-    <a style="background:#c13584" href="https://www.instagram.com/foot.ballpredictions254" target="_blank" rel="noopener">Instagram</a>
-    <a style="background:#4338ca" href="mailto:predictfootball254@gmail.com">Email us</a>
-  </nav>
-  <a class="ad" href="https://SPONSOR-WEBSITE" target="_blank" rel="sponsored noopener">
-    <img src="images/ad.jpg" alt="Advertisement" onerror="this.parentElement.remove()">
-  </a>
-  <div class="filters">
-    <input id="q" type="search" placeholder="Search team, league or country" aria-label="Search matches">
-    <select id="country" aria-label="Country"></select>
-    <select id="league" aria-label="League"></select>
-  </div>
-  <p id="msg" role="status">Loading matches…</p>
-  <div id="list"></div>
-  <button id="more" hidden>Show more</button>
-  <footer>Everyone sees percentages only. The site owner can see the nickname you enter with your picks.</footer>
-  <p class="social"><a href="privacy.html">Privacy</a></p>
-</main>
-<script src="config.js"></script>
-<script>
-// Your own pictures: put files in images/ and list them here. Missing files are hidden.
-const LEGENDS = [["images/legend1.jpg","Legend 1"],["images/legend2.jpg","Legend 2"],
-                 ["images/legend3.jpg","Legend 3"],["images/legend4.jpg","Legend 4"]];
-const C = window.CONFIG || {};
-const LIVE = Boolean(C.url && C.key);
-const $ = id => document.getElementById(id);
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const uuid = () => crypto.randomUUID ? crypto.randomUUID()
-  : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+create table if not exists matches (
+  id text primary key,
+  kickoff timestamptz not null,
+  country text not null,
+  league text not null,
+  home text not null,
+  away text not null,
+  home_logo text,
+  away_logo text,
+  flag text
+);
+alter table matches add column if not exists league_logo text;
+create index if not exists matches_kickoff on matches (kickoff);
+create table if not exists votes (
+  match_id text not null references matches(id) on delete cascade,
+  voter uuid not null,
+  name text not null check (char_length(name) between 1 and 30),
+  pick text not null check (pick in ('H','D','A')),
+  updated_at timestamptz not null default now(),
+  primary key (match_id, voter)
+);
 
-let voter = read("voter") || uuid(); write("voter", voter);
-let mine = read("mine") || {}, matches = [], totals = {}, shown = 40;
+alter table matches enable row level security;
+alter table votes enable row level security;
 
-async function api(path, body) {
-  const headers = { apikey: C.key, "Content-Type": "application/json" };
-  if (C.key.startsWith("eyJ")) headers.Authorization = "Bearer " + C.key;
-  const r = await fetch(C.url.replace(/\/$/, "") + "/rest/v1/" + path,
-    { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body) });
-  const text = await r.text();
-  const data = text ? JSON.parse(text) : null;
-  if (!r.ok) throw new Error(data && data.message || r.statusText);
-  return data;
-}
-async function all(path, body) {   // Supabase returns at most 1000 rows per request
-  let out = [], page;
-  do {
-    page = await api(path + (path.includes("?") ? "&" : "?") + "limit=1000&offset=" + out.length, body);
-    out = out.concat(page);
-  } while (page.length === 1000);
-  return out;
-}
-async function loadTotals() {
-  const rows = await all("rpc/get_totals", {});
-  totals = Object.fromEntries(rows.map(r => [r.match_id, r]));
-}
+drop policy if exists "read matches" on matches;
+create policy "read matches" on matches for select to anon using (true);
 
-function demo() {   // shown until config.js is filled in
-  const d = (id, t, league, country, home, away) => ({ id, kickoff: t + ":00+03:00", league, country, home, away });
-  return [d("s1","2026-12-30T22:30","Premier League","England","Fulham","Arsenal"),
-          d("s2","2026-12-30T23:15","Premier League","England","Aston Villa","Liverpool"),
-          d("s3","2027-01-02T22:45","Serie A","Italy","Monza","AC Milan"),
-          d("s4","2027-01-03T22:45","Serie A","Italy","Bologna","Juventus")];
-}
+create or replace function cast_vote(p_match text, p_voter uuid, p_name text, p_pick text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from matches where id = p_match and kickoff > now()) then
+    raise exception 'Voting is closed for this match';
+  end if;
+  insert into votes (match_id, voter, name, pick)
+  values (p_match, p_voter, trim(p_name), p_pick)
+  on conflict (match_id, voter)
+  do update set pick = excluded.pick, name = excluded.name, updated_at = now();
+end $$;
 
-function options(select, label, values) {
-  const keep = select.value;
-  select.replaceChildren(new Option(label, ""), ...[...new Set(values)].sort().map(v => new Option(v, v)));
-  select.value = values.includes(keep) ? keep : "";
-}
-function filters() {
-  options($("country"), "All countries", matches.map(m => m.country));
-  const c = $("country").value;
-  options($("league"), "All leagues", matches.filter(m => !c || m.country === c).map(m => m.league));
-}
-function picture(url) {
-  const i = el("img"); i.alt = ""; i.loading = "lazy"; i.src = url; i.onerror = () => i.remove(); return i;
-}
-function team(name, logo) { const d = el("div"); if (logo) d.append(picture(logo)); d.append(name); return d; }
+drop function if exists get_totals();
+create or replace function get_totals(p_from timestamptz, p_to timestamptz)
+returns table (match_id text, h int, d int, a int)
+language sql security definer set search_path = public as $$
+  select v.match_id,
+         round(100.0 * count(*) filter (where pick = 'H') / count(*))::int,
+         round(100.0 * count(*) filter (where pick = 'D') / count(*))::int,
+         round(100.0 * count(*) filter (where pick = 'A') / count(*))::int
+  from votes v join matches m on m.id = v.match_id
+  where m.kickoff >= p_from and m.kickoff < p_to
+  group by v.match_id order by v.match_id
+$$;
 
-async function vote(m, pick) {
-  if (Date.now() >= Date.parse(m.kickoff)) return render();
-  let name = read("name");
-  if (!name) {
-    name = (prompt("Pick a nickname (only the site owner sees it):") || "").trim().slice(0, 30);
-    if (!name) return;
-    write("name", name);
-  }
-  try {
-    if (LIVE) await api("rpc/cast_vote", { p_match: m.id, p_voter: voter, p_name: name, p_pick: pick });
-    mine[m.id] = pick; write("mine", mine);
-    if (LIVE) await loadTotals();
-  } catch (e) { alert("Could not save your pick: " + e.message); }
-  render();
-}
+grant execute on function cast_vote(text, uuid, text, text), get_totals(timestamptz, timestamptz) to anon;
+grant select on matches to anon;
+grant select, insert, update on matches to service_role;
 
-function render() {
-  const q = $("q").value.trim().toLowerCase(), c = $("country").value, l = $("league").value;
-  const found = matches.filter(m => (!c || m.country === c) && (!l || m.league === l) &&
-    (!q || [m.home, m.away, m.league, m.country].join(" ").toLowerCase().includes(q)));
-  $("list").replaceChildren(...found.slice(0, shown).map(m => {
-    const card = el("article", undefined, "card");
-    card.style.setProperty("--hue", [...m.league].reduce((n, ch) => n + ch.charCodeAt(0) * 37, 0) % 360);
-    const shut = Date.now() >= Date.parse(m.kickoff);
-    const meta = el("div", undefined, "meta");
-    if (m.flag) meta.append(picture(m.flag));
-    meta.append(m.country + " · " + m.league + " · " + new Date(m.kickoff).toLocaleString("en-GB",
-      { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + (shut ? " · Closed" : ""));
-    const teams = el("div", undefined, "teams");
-    teams.append(team(m.home, m.home_logo), el("span", "v"), team(m.away, m.away_logo));
-    const row = el("div", undefined, "pick"), t = totals[m.id];
-    [["H","Home","h"],["D","Draw","d"],["A","Away","a"]].forEach(([v, label, key]) => {
-      const b = el("button", label);
-      b.append(el("b", t ? t[key] + "%" : "–"));
-      b.setAttribute("aria-pressed", mine[m.id] === v); b.disabled = shut;
-      b.onclick = () => vote(m, v);
-      row.append(b);
-    });
-    card.append(meta, teams, row);
-    return card;
-  }));
-  $("more").hidden = found.length <= shown;
-  $("msg").textContent = (LIVE ? "" : "Demo mode: picks stay on this device. ") +
-    (found.length ? found.length + (found.length === 1 ? " match" : " matches") : "No matches found.");
-}
-
-LEGENDS.forEach(([src, name]) => {
-  const f = el("figure"), i = picture(src); i.alt = name; i.onerror = () => f.remove();
-  f.append(i, el("figcaption", name)); $("legends").append(f);
-});
-$("q").oninput = () => { shown = 40; render(); };
-$("country").onchange = () => { shown = 40; $("league").value = ""; filters(); render(); };
-$("league").onchange = () => { shown = 40; render(); };
-$("more").onclick = () => { shown += 40; render(); };
-$("share").href = "https://wa.me/?text=" + encodeURIComponent("Make your football picks: " + location.href);
-
-(async () => {
-  try {
-    if (LIVE) {
-      const since = new Date(Date.now() - 3 * 3600e3).toISOString();
-      matches = await all("matches?select=*&order=kickoff,id&kickoff=gte." + since);
-      await loadTotals();
-      setInterval(() => loadTotals().then(render).catch(() => {}), 60000);
-    } else matches = demo();
-    filters(); render();
-  } catch (e) { $("msg").textContent = "Could not load matches: " + e.message; }
-})();
-</script>
-</body>
-</html>
+create or replace view who_voted with (security_invoker = true) as
+  select v.updated_at, v.name, m.country, m.league, m.home, m.away,
+         case v.pick when 'H' then m.home when 'A' then m.away else 'Draw' end as picked
+  from votes v join matches m on m.id = v.match_id
+  order by v.updated_at desc;
+revoke all on who_voted from anon, authenticated;
