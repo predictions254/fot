@@ -1,3 +1,6 @@
+Here is the whole `index.html`, with your league order added. Select all in the old file, paste this over it and **Commit changes**.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -180,10 +183,17 @@ async function vote(m, pick) {
   render();
 }
 
+// Leagues listed first, in this order. All others follow by country name.
+const TOP = ["England|Premier League", "Germany|Bundesliga", "Spain|La Liga", "Italy|Serie A",
+  "France|Ligue 1", "Brazil|Serie A", "Belgium|Jupiler Pro League", "Portugal|Primeira Liga",
+  "Argentina|Liga Profesional Argentina", "England|Championship"];
+const rank = m => { const i = TOP.indexOf(m.country + "|" + m.league); return i < 0 ? TOP.length : i; };
+
 function render() {
   const q = $("q").value.trim().toLowerCase(), c = $("country").value, l = $("league").value;
   const found = matches.filter(m => (!c || m.country === c) && (!l || m.league === l) &&
     (!q || [m.home, m.away, m.league, m.country].join(" ").toLowerCase().includes(q)));
+  found.sort((a, b) => rank(a) - rank(b));
   let last = "";
   $("list").replaceChildren(...found.slice(0, shown).flatMap(m => {
     const card = el("article", undefined, "card");
@@ -236,3 +246,6 @@ load();
 </script>
 </body>
 </html>
+```
+
+The other files stay the same. Real fixtures, logos and shared percentages appear once `config.js` is filled in and the fixtures job has run.
